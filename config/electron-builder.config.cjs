@@ -1367,4 +1367,6 @@ if (process.env.ORCA_WIN7 === '1') {
   module.exports.files = module.exports.files.filter(
     (entry) => entry !== '!node_modules{,/**/*}'
   )
+  // Exclude local hot-patch build artifacts so they never bloat the packaged asar.
+  module.exports.files.push('!.tmp-*', '!.tmp-*/**/*')
 }

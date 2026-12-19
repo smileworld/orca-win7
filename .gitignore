@@ -2,6 +2,7 @@ tsconfig.*.tsbuildinfo
 
 # Win7 branch: local hot-patch / asar build artifacts (not source).
 .tmp-*/
+.tmp-*
 .tmp-*.asar
 verify-banner.js
 node-scanner-zodfree-shared-*.js

@@ -36,6 +36,9 @@ Windows-7-compatible Electron and shims the newer Node/Chromium APIs the app rel
 - `src/main/startup/main-process-ipc-bootstrap.ts` — `app:prepareTerminalStartupRestoration` treats
   structured-session restoration as best-effort so a `RangeError` cannot boot the UI into
   degraded no-save mode.
+- `src/renderer/src/startup/startup-degraded-recovery.ts` — `ORCA_WIN7_SUPPRESS_STARTUP_TOAST`
+  suppresses the sticky "Session restore failed" toast in source. This was previously a manual
+  patch on the compiled bundle that was lost on every rebuild; it is now reproducible.
 - `config/build-plugins/main-chunk-budget-guard.ts` — watchdog worker closure budget raised to
   108 KB to accommodate the injected banner.
 - `src/shared/shell/launch/agents/{codex,claude}-shell-function.ts` — PowerShell `-in` replaced

@@ -39,7 +39,19 @@ function forceWorkspaceSessionReady(): void {
   })
 }
 
+// [orca-win7] The sticky "Session restore failed" toast is suppressed on the
+// Win7 port: on Electron 22 / Node 16 a best-effort startup-restoration error is
+// already swallowed in main-process-ipc-bootstrap.ts, and the toast's "Restart
+// now" action cannot recover that degraded state. Previously this was patched
+// only into the compiled bundle and was lost on every rebuild; keep it in
+// source so the fix is reproducible.
+const ORCA_WIN7_SUPPRESS_STARTUP_TOAST = true
+
 function announceDegradedStartup(): void {
+  if (ORCA_WIN7_SUPPRESS_STARTUP_TOAST) {
+    console.warn('[startup] degraded startup notice suppressed (orca-win7)')
+    return
+  }
   // Keep no-save warning sticky until restart recovers hydration (#1158).
   toast.error(translate('auto.App.12e77cf12b', 'Session restore failed'), {
     description: translate(
