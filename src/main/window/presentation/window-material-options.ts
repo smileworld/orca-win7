@@ -3,7 +3,7 @@ import type { WindowMaterial } from '../../../shared/app-lifecycle/windows/windo
 
 type WindowMaterialOptions = Pick<
   BrowserWindowConstructorOptions,
-  'backgroundColor' | 'transparent' | 'vibrancy' | 'visualEffectState' | 'backgroundMaterial'
+  'backgroundColor' | 'transparent' | 'vibrancy' | 'visualEffectState'
 >
 
 const CLEAR = '#00000000'
@@ -27,7 +27,8 @@ export function windowMaterialOptions(
       : { backgroundColor: CLEAR, transparent: true }
   }
   if (platform === 'win32') {
-    return { backgroundColor: CLEAR, backgroundMaterial: 'acrylic' }
+    // Win7 has no acrylic/DirectComposition material support.
+    return { backgroundColor: CLEAR, transparent: true }
   }
   // Linux compositors (KWin, Mutter, Hyprland, picom) blend alpha windows and apply their own blur rules.
   return { backgroundColor: CLEAR, transparent: true }

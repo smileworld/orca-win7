@@ -1152,10 +1152,13 @@ module.exports = {
       '--rpm-rpmbuild-define=_build_id_links none'
     ]
   },
-  beforeBuild: electronBuilderNativeRebuild,
-  // Dual-arch builds need target node-pty rebuilds or Intel Macs get arm64 binaries and posix_spawnp failure.
-  // beforeBuild performs targeted rebuild then returns false to skip optional cpu-features.
-  npmRebuild: true,
+  // Win7 port: skip native rebuilds and strict artifact assertions. The Win7
+  // branch drops the Rust/Windows-native helpers that those hooks validate.
+  beforeBuild: undefined,
+  beforePack: undefined,
+  afterPack: undefined,
+  artifactBuildCompleted: undefined,
+  npmRebuild: false,
   publish: {
     provider: 'github',
     owner: 'stablyai',
@@ -1337,4 +1340,17 @@ function findInstalledMacSigningIdentity(keychainFile) {
     }
   } catch {}
   return null
+}
+
+// Win7 port: the native helpers (Rust sidecars, Windows launchers, agent hooks,
+// process tree, registry addon) are not built in this branch. Strip their
+// packaging entries so electron-builder can produce a JS-only NSIS installer.
+if (process.env.ORCA_WIN7 === '1') {
+  module.exports.win.extraResources = []
+  module.exports.extraResources = []
+  module.exports.beforeBuild = undefined
+  module.exports.beforePack = undefined
+  module.exports.afterPack = undefined
+  module.exports.artifactBuildCompleted = undefined
+  module.exports.npmRebuild = false
 }
