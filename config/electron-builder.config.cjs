@@ -1353,4 +1353,7 @@ if (process.env.ORCA_WIN7 === '1') {
   module.exports.afterPack = undefined
   module.exports.artifactBuildCompleted = undefined
   module.exports.npmRebuild = false
+  // Reuse the Electron binary already downloaded into node_modules so the
+  // packager does not re-download the zip over a flaky connection.
+  module.exports.electronDist = 'node_modules/electron/dist'
 }
