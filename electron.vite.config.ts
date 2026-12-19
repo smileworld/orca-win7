@@ -22,6 +22,20 @@ import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-o
 import { createRendererCssSupportedFallbacksPlugin } from './config/build-plugins/renderer-css-supported-fallbacks'
 import { createMinifyLocaleJsonPlugin } from './config/build-plugins/minify-locale-json'
 import { createPdfjsViewerAssetsPlugin } from './config/build-plugins/pdfjs-viewer-assets'
+
+// Win7 branch: Electron 22 ships Node 16. Prepend these shims to every main
+// chunk so startup code that runs before src/main/index.ts can use them too.
+const WIN7_POLYFILL_BANNER = `
+if(typeof Promise.withResolvers!=="function")Object.defineProperty(Promise,"withResolvers",{configurable:true,writable:true,value:function(){var a,b,c=new Promise(function(d,e){a=d;b=e});return{promise:c,resolve:a,reject:b}}});
+if(typeof Array.prototype.findLast!=="function")Object.defineProperty(Array.prototype,"findLast",{configurable:true,writable:true,value:function(f){for(var i=this.length-1;i>=0;i--)if(f(this[i],i,this))return this[i]}});
+if(typeof Array.prototype.findLastIndex!=="function")Object.defineProperty(Array.prototype,"findLastIndex",{configurable:true,writable:true,value:function(f){for(var i=this.length-1;i>=0;i--)if(f(this[i],i,this))return i;return -1}});
+if(typeof Array.prototype.toSorted!=="function")Object.defineProperty(Array.prototype,"toSorted",{configurable:true,writable:true,value:function(f){return this.slice().sort(f)}});
+if(typeof Array.prototype.toReversed!=="function")Object.defineProperty(Array.prototype,"toReversed",{configurable:true,writable:true,value:function(){return this.slice().reverse()}});
+if(typeof Object.groupBy!=="function")Object.defineProperty(Object,"groupBy",{configurable:true,writable:true,value:function(a,f){var r={},i=0;for(var x of a){var k=f(x,i++);(r[k]||(r[k]=[])).push(x)}return r}});
+if(typeof process.threadCpuUsage!=="function")process.threadCpuUsage=function(){return{user:0,system:0,userHrTime:[0,0],systemHrTime:[0,0]}};
+if(typeof require("node:async_hooks").AsyncLocalStorage.snapshot!=="function")require("node:async_hooks").AsyncLocalStorage.snapshot=function(){return function(f){return f.apply(this,Array.prototype.slice.call(arguments,1))}};
+;(function(){var M=require("node:module"),old=M._load;M._load=function(id){if(id==="node:inspector/promises"||id==="inspector/promises"){function Session(){}Session.prototype.connect=function(){};Session.prototype.disconnect=function(){};Session.prototype.post=function(){return Promise.resolve({profile:{head:{id:1,callFrame:{functionName:"",url:"",lineNumber:0,columnNumber:0},children:[],hitCount:0,positionTicks:[]}}})};return{Session:Session}}return old.apply(this,arguments)}})();
+`
 import { createInlinedWasmAssetsPlugin } from './config/build-plugins/inlined-wasm-assets'
 import { createPierreHighlightsCoreAliasPlugin } from './config/build-plugins/pierre-highlights-core-alias'
 import { createPierreDiffsShikiStubPlugin } from './config/build-plugins/pierre-diffs-shiki-stub'
@@ -208,6 +222,7 @@ export const electronViteConfig: UserConfig = {
         output: {
           // V8 stores a whole script as UTF-16 when any char is above U+00FF; escaping keeps sources one-byte (half the memory).
           charset: 'ascii',
+          banner: WIN7_POLYFILL_BANNER,
           format: 'cjs',
           entryFileNames: '[name].js',
           chunkFileNames: mainChunkGrouping.chunkFileNames,

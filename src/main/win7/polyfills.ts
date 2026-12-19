@@ -97,3 +97,21 @@ if (typeof Object.groupBy !== 'function') {
     }
   })
 }
+
+if (typeof process.threadCpuUsage !== 'function') {
+  process.threadCpuUsage = () => ({
+    user: 0,
+    system: 0,
+    userHrTime: [0, 0],
+    systemHrTime: [0, 0]
+  })
+}
+
+import { AsyncLocalStorage } from 'node:async_hooks'
+if (typeof AsyncLocalStorage.snapshot !== 'function') {
+  AsyncLocalStorage.snapshot = function snapshot() {
+    return function run<T>(fn: (...args: unknown[]) => T, ...args: unknown[]): T {
+      return fn(...args)
+    }
+  } as typeof AsyncLocalStorage.snapshot
+}

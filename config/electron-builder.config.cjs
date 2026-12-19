@@ -1356,4 +1356,9 @@ if (process.env.ORCA_WIN7 === '1') {
   // Reuse the Electron binary already downloaded into node_modules so the
   // packager does not re-download the zip over a flaky connection.
   module.exports.electronDist = 'node_modules/electron/dist'
+  // afterPack normally copies pruned runtime node_modules to resources/. Since
+  // that hook is disabled here, keep node_modules inside app.asar instead.
+  module.exports.files = module.exports.files.filter(
+    (entry) => entry !== '!node_modules{,/**/*}'
+  )
 }
