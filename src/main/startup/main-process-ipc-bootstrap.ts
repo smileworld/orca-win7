@@ -32,7 +32,14 @@ export function registerMainProcessIpcHandlers(): void {
       state.firstWindowStartupServicesReady,
       state.managedWslCliStartupBarrierReady
     ])
-    await state.core.runtime?.prepareStructuredAgentSessionStartupRestoration()
+    // Win7/Electron22: structured agent session restoration is best-effort. On the downgraded
+    // runtime it can throw RangeError (IPC/structured-clone param limits); that must not fail
+    // the whole renderer hydration and boot the UI into degraded no-save mode.
+    try {
+      await state.core.runtime?.prepareStructuredAgentSessionStartupRestoration()
+    } catch (error) {
+      console.warn('[startup] prepareStructuredAgentSessionStartupRestoration failed (best-effort)', error)
+    }
   })
   // Only hosts holding a saved/new structured chat have local rows for the renderer to mirror.
   ipcMain.handle('app:holdsStructuredAgentSessions', () => structuredAgentSessionsHeld())

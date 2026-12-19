@@ -114,7 +114,7 @@ set -e __orca_codex_type`
 export function getPowerShellCodexShellLaunchPreflight(): string {
   return `$orcaCodexCommand = Get-Command codex -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($orcaCodexCommand -and
-    $orcaCodexCommand.CommandType -in @("Application", "ExternalScript")) {
+    @("Application", "ExternalScript") -contains $orcaCodexCommand.CommandType) {
     function Global:codex {
         $exe = Get-Command codex -CommandType Application,ExternalScript -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
         if (-not $exe) {

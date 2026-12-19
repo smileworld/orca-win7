@@ -149,9 +149,12 @@ export function openProfileStateDatabaseReadOnly(
       timeout: PROFILE_STATE_BUSY_TIMEOUT_MS
     })
   } catch (error) {
+    // Win7 branch: include the underlying cause so legacy/incompatible DB failures are diagnosable.
+    const detail = error instanceof Error ? `${error.message}${error.stack ? ' | ' + error.stack.split('\n').slice(1, 3).join(' ') : ''}` : String(error)
+    console.error('[profile-state][readonly-open-cause]', dbPath, detail)
     throw toProfileStateOpenError(
       dbPath,
-      `Unable to open profile state database read-only: ${dbPath}`,
+      `Unable to open profile state database read-only: ${dbPath} (${detail})`,
       error
     )
   }

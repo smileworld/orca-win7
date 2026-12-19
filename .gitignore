@@ -1,5 +1,12 @@
 tsconfig.*.tsbuildinfo
 
+# Win7 branch: local hot-patch / asar build artifacts (not source).
+.tmp-*/
+.tmp-*.asar
+verify-banner.js
+node-scanner-zodfree-shared-*.js
+
+
 # Exclude accidental tsc output; retain hand-authored declarations below.
 src/**/*.js
 src/**/*.d.ts
@@ -165,3 +172,9 @@ ci-shards/
 /.build/windows-native-benchmark/
 
 .local/static-analysis-research/
+
+# Win7 branch: the prebuilt better-sqlite3 addon (Electron 22 ABI 110) is a required
+# source asset for this port — re-include it after the generic release/ rule above.
+!native/better-sqlite3-win7/build/
+!native/better-sqlite3-win7/build/Release/
+!native/better-sqlite3-win7/build/Release/better_sqlite3.node

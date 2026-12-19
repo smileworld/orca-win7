@@ -15,6 +15,26 @@ export function isStatementCacheable(sql: string): boolean {
 }
 
 export function loadNodeSqlite(): unknown {
+  // Win7 branch: Electron 22 ships Node 16, which has no native `node:sqlite` and no
+  // `process.getBuiltinModule`. The Win7 banner installs a better-sqlite3 shim and
+  // exposes it on globalThis.__orcaNodeSqlite as the authoritative source, because the
+  // process.getBuiltinModule / Module._load patches can be clobbered when several chunks
+  // re-patch them at different times. Read the global first, then require(), then the
+  // native getBuiltinModule. On stock Node 22+ none of the Win7 hooks exist and the
+  // native getBuiltinModule path is used unchanged, so this is behaviour-preserving.
+  const g = globalThis as unknown as { __orcaNodeSqlite?: unknown }
+  if (g.__orcaNodeSqlite !== undefined && g.__orcaNodeSqlite !== null) {
+    return g.__orcaNodeSqlite
+  }
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const viaRequire = require('node:sqlite')
+    if (viaRequire !== undefined && viaRequire !== null) {
+      return viaRequire
+    }
+  } catch {
+    // Fall through to getBuiltinModule (stock older runtimes where require throws).
+  }
   return typeof process.getBuiltinModule === 'function'
     ? process.getBuiltinModule('node:sqlite')
     : undefined

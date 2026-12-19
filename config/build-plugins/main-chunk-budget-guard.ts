@@ -91,7 +91,9 @@ const LIGHTWEIGHT_WORKER_CLOSURE_BUDGETS: Readonly<
 const WATCHDOG_WORKER_CLOSURE_BUDGETS: Readonly<
   Record<(typeof WATCHDOG_WORKER_ENTRY_NAMES)[number], number>
 > = {
-  'main-thread-hang-watchdog-entry': 96 * 1024
+  // Win7 branch: the Node 16 compatibility banner (Headers/Request/Response/zlib/sqlite
+  // shims) is prepended to every main chunk, adding ~5 KB to this worker's static closure.
+  'main-thread-hang-watchdog-entry': 108 * 1024
 }
 
 const SESSION_SCANNER_CLOSURE_BUDGETS: Readonly<

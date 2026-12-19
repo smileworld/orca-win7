@@ -1346,8 +1346,14 @@ function findInstalledMacSigningIdentity(keychainFile) {
 // process tree, registry addon) are not built in this branch. Strip their
 // packaging entries so electron-builder can produce a JS-only NSIS installer.
 if (process.env.ORCA_WIN7 === '1') {
-  module.exports.win.extraResources = []
-  module.exports.extraResources = []
+  // Win7 branch: ship the locally compiled better-sqlite3 (ABI 110) plus its node:sqlite shim
+  // as real files under resources/, so native addon loading works outside app.asar.
+  module.exports.win.extraResources = [
+    { from: 'native/better-sqlite3-win7', to: 'better-sqlite3-win7' }
+  ]
+  module.exports.extraResources = [
+    { from: 'native/better-sqlite3-win7', to: 'better-sqlite3-win7' }
+  ]
   module.exports.beforeBuild = undefined
   module.exports.beforePack = undefined
   module.exports.afterPack = undefined

@@ -237,6 +237,8 @@ if (preflightReady) {
         handleMacAppActivation
       })
     } catch (error) {
+      // Win7 port: keep the full stack in the log so missing-API failures are locatable.
+      console.error('[profile-state][stack]', error instanceof Error ? error.stack : String(error))
       const detail = error instanceof Error ? error.message : String(error)
       const message =
         formatProfileStateStartupFailure(error) ?? `Orca could not finish starting: ${detail}`
