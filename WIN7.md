@@ -16,11 +16,18 @@ Windows-7-compatible Electron and shims the newer Node/Chromium APIs the app rel
 | `node:sqlite` | Node 22 built-in | locally compiled `better-sqlite3` + a `node:sqlite` shim |
 | Native helpers | Rust / Windows addons | skipped; JS-only fallback |
 | PowerShell shell scripts | `-in` operator (PS 3.0+) | PS 2.0 compatible (`-contains`) **and** requires PowerShell 5.1 at runtime |
+| `http.Server.closeAllConnections()` | Node 18.2+ built-in | polyfilled on Node 16 so "Share this computer / Create link" pairing works |
 
 ### Key files
 
-- `electron.vite.config.ts` — `WIN7_POLYFILL_BANNER`, `WIN7_FETCH_POLYFILL_BANNER`,
-  `WIN7_RENDERER_POLYFILL_BANNER`. Injected via `output.banner` into every main/renderer chunk:
+- `electron.vite.config.ts` — `WIN7_POLYFILL_BANNER`, `WIN7_HTTP_COMPAT_BANNER`,
+  `WIN7_FETCH_POLYFILL_BANNER`, `WIN7_RENDERER_POLYFILL_BANNER`. Injected via `output.banner`:
+  `WIN7_HTTP_COMPAT_BANNER` adds `http.Server.prototype.closeAllConnections()` /
+  `closeIdleConnections()` (Node 18.2+ APIs missing on Node 16) to main-process `packed-backend-*`,
+  `main-lazy-*` and entry chunks only — worker chunks are excluded to preserve their byte budget.
+  Without it, Orca's `ensureNetworkExposure()` → `widenWebSocketBind()` → `zMo().stop()` throws
+  `TypeError: t.closeAllConnections is not a function` and "Share this computer → Create link"
+  returns `available:false, reason:network_exposure_failed` before any port bind. The base banner:
   `Promise.withResolvers`, `Array.findLast*`, `toSorted`/`toReversed`, `Object.groupBy`,
   `Map.groupBy`, `structuredClone`, `URL.parse`, `AbortSignal.any`, `Headers`/`Request`/`Response`,
   `zlib.zstd*`, `os.availableParallelism`, `process.threadCpuUsage`, `AsyncLocalStorage.snapshot`,
@@ -80,6 +87,12 @@ After install, launch Orca and confirm in stderr diagnostics:
 - no `node:sqlite is unavailable`, no `ProfileStateRecoveryRequiredError`
 - no `Session restore failed` toast, no `Cannot find package 'node-pty'`
 - terminal opens (`conhost.exe` / `cmd.exe` processes appear)
+
+Pairing / "Share this computer" check — via the runtime RPC (named pipe from
+`%APPDATA%\orca\orca-runtime.json`), call `pairing.createOffer` with
+`{ scope: 'runtime', rotate: true }` and the `authToken` from that file. Expect
+`ok:true, result.available:true` and a `pairingUrl` / `endpoint` (e.g. `ws://<LAN-IP>:6768`);
+`reason:network_exposure_failed` means the `closeAllConnections` shim did not load.
 
 PowerShell check:
 

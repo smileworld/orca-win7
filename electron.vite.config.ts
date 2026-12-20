@@ -45,6 +45,13 @@ if(typeof require("node:async_hooks").AsyncLocalStorage.snapshot!=="function")re
 if(typeof globalThis.Headers!=="function"){(function(){function Headers(init){var m=new Map();this._m=m;if(init){if(init.rawHeaders){for(var i=0;i<init.rawHeaders.length;i+=2)m.set(String(init.rawHeaders[i]).toLowerCase(),String(init.rawHeaders[i+1]))}else if(typeof init.forEach==="function"){init.forEach(function(v,k){m.set(String(k).toLowerCase(),String(v))})}else if(init instanceof Headers){init.forEach(function(v,k){m.set(k,v)})}else{Object.keys(init).forEach(function(k){m.set(k.toLowerCase(),String(init[k]))})}}}Headers.prototype.append=function(k,v){var key=String(k).toLowerCase(),old=this._m.get(key);this._m.set(key,old?old+", "+v:String(v))};Headers.prototype.set=function(k,v){this._m.set(String(k).toLowerCase(),String(v))};Headers.prototype.get=function(k){return this._m.has(String(k).toLowerCase())?this._m.get(String(k).toLowerCase()):null};Headers.prototype.has=function(k){return this._m.has(String(k).toLowerCase())};Headers.prototype.delete=function(k){this._m.delete(String(k).toLowerCase())};Headers.prototype.forEach=function(f,t){this._m.forEach(function(v,k){f.call(t,v,k,this)},this)};Headers.prototype.entries=function(){return this._m.entries()};Headers.prototype.keys=function(){return this._m.keys()};Headers.prototype.values=function(){return this._m.values()};Headers.prototype[Symbol.iterator]=function(){return this._m[Symbol.iterator]()};Object.defineProperty(Headers.prototype,"rawHeaders",{get:function(){var a=[];this._m.forEach(function(v,k){a.push(k,v)});return a}});globalThis.Headers=Headers})()}
 `
 
+// [orca-win7] Node 16 lacks http.Server.closeAllConnections()/closeIdleConnections() (Node 18.2+).
+// Orca runtime pairing calls server.closeAllConnections() in widenWebSocketBind stop(); without
+// this shim that throws TypeError and pairing fails at reason=network_exposure_failed. Only the
+// main-process entry/backend/agent chunks need it; keeping it off workers preserves their byte budget.
+const WIN7_HTTP_COMPAT_BANNER = `
+(function(){try{var e=require("node:http"),c=e.Server&&e.Server.prototype;c&&(typeof c.closeAllConnections!="function"&&(c.closeAllConnections=function(){var o=this._connections!==void 0?this._connections:this.connections||0;try{if(typeof this.getConnections=="function"&&o===0)return}catch{}var n=this._sockets;if(n&&typeof n.forEach=="function")n.forEach(function(t){try{t.destroy()}catch{}});else if(n&&typeof n=="object")Object.keys(n).forEach(function(t){try{var i=n[t];i&&i.destroy&&i.destroy()}catch{}});else if(this._handle&&this._handle.close&&this.close)try{this.close()}catch{}}),typeof c.closeIdleConnections!="function"&&(c.closeIdleConnections=function(){var o=this._sockets;o&&typeof o.forEach=="function"&&o.forEach(function(n){try{n&&!n.localPort&&n.destroy&&n.destroy()}catch{}})})),typeof e.closeAllConnections!="function"&&(e.closeAllConnections=function(o){try{o&&o.closeAllConnections&&o.closeAllConnections()}catch{}}),typeof e.closeIdleConnections!="function"&&(e.closeIdleConnections=function(o){try{o&&o.closeIdleConnections&&o.closeIdleConnections()}catch{}})}catch{}})();
+`
 // Win7 branch: Electron 22 ships Chromium 108, which lacks several ES2023/ES2024 helpers the
 // renderer uses. Inject these into every renderer/worker chunk so the UI does not throw at load.
 const WIN7_RENDERER_POLYFILL_BANNER = `
@@ -274,7 +281,20 @@ export const electronViteConfig: UserConfig = {
               file.includes('packed-backend-lazy-') ||
               file.includes('agents') ||
               name.includes('agents')
-            return needsFetch ? WIN7_POLYFILL_BANNER + WIN7_FETCH_POLYFILL_BANNER : WIN7_POLYFILL_BANNER
+            // [orca-win7] closeAllConnections() is called by the pairing/network-exposure code in
+            // packed-backend-* chunks (e.g. packed-backend-Qmcc7FNc.js), not only the lazy ones.
+            // Inject the HTTP compat shim into all main-process backend chunks; worker chunks
+            // (packed-worker-*, main-thread-hang-watchdog-entry, node-workers-*) never match and
+            // keep their tight static-closure byte budget.
+            const needsHttpCompat =
+              needsFetch ||
+              file.includes('packed-backend-') ||
+              file.includes('main-lazy-') ||
+              file === 'main-runtime.js'
+            return (
+              (needsFetch ? WIN7_POLYFILL_BANNER + WIN7_FETCH_POLYFILL_BANNER : WIN7_POLYFILL_BANNER) +
+              (needsHttpCompat ? WIN7_HTTP_COMPAT_BANNER : '')
+            )
           },
           format: 'cjs',
           entryFileNames: '[name].js',
